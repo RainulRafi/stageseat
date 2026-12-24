@@ -77,7 +77,8 @@ class BookingController extends Notifier<Booking> {
 
   void confirm() {
     final ids = state.selected;
-    _update(const Booking()); // clear first, so our sale is not a conflict
+    // keep the queue; clear the selection first so our sale is not a conflict
+    _update(Booking(waiting: state.waiting));
     for (final id in ids) {
       ref.read(venueProvider.notifier).sell(id);
     }
