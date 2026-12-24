@@ -12,9 +12,12 @@ final venueProvider = AsyncNotifierProvider<VenueController, Venue>(
 );
 
 class VenueController extends AsyncNotifier<Venue> {
+  static const holdDuration = Duration(seconds: 15);
+
   final _random = Random();
   final _available = <String>[];
   final _holds = <String, Timer>{};
+  final holdEnds = <String, DateTime>{};
   Timer? _saleTimer;
   Timer? _holdTimer;
 
@@ -65,12 +68,14 @@ class VenueController extends AsyncNotifier<Venue> {
     final id = _available[_random.nextInt(_available.length)];
     if (protected.contains(id)) return;
     _available.remove(id);
-    _holds[id] = Timer(const Duration(seconds: 12), () => _endHold(id));
+    holdEnds[id] = DateTime.now().add(holdDuration);
+    _holds[id] = Timer(holdDuration, () => _endHold(id));
     _setStatus(id, SeatStatus.held);
   }
 
   void _endHold(String id) {
     _holds.remove(id);
+    holdEnds.remove(id);
     final bought = _random.nextBool();
     if (!bought) _available.add(id);
     _setStatus(id, bought ? SeatStatus.sold : SeatStatus.available);

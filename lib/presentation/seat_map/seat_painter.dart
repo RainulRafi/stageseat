@@ -27,14 +27,19 @@ class SeatPainter extends CustomPainter {
     label.paint(canvas, Offset(600 - label.width / 2, 55 - label.height / 2));
 
     final groups = <Color, List<Offset>>{};
+    final held = <Offset>[];
     for (final s in venue?.seats.values ?? const <Seat>[]) {
+      final point = Offset(s.x, s.y);
+      if (s.status == SeatStatus.held) {
+        held.add(point);
+        continue;
+      }
       final color = switch (s.status) {
         SeatStatus.available => tierColors[s.tier]!,
         SeatStatus.sold => soldColor,
-        SeatStatus.blocked => surface,
-        SeatStatus.held => surface,
+        _ => surface,
       };
-      groups.putIfAbsent(color, () => []).add(Offset(s.x, s.y));
+      groups.putIfAbsent(color, () => []).add(point);
     }
     for (final e in groups.entries) {
       canvas.drawPoints(
@@ -46,14 +51,22 @@ class SeatPainter extends CustomPainter {
           ..strokeCap = StrokeCap.round,
       );
     }
+
+    final halo = Paint()..color = amber.withValues(alpha: .25);
     final ring = Paint()
       ..color = amber
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    for (final s in venue?.seats.values ?? const <Seat>[]) {
-      if (s.status == SeatStatus.held) {
-        canvas.drawCircle(Offset(s.x, s.y), 4, ring);
-      }
+      ..strokeWidth = 1.4;
+    final hand = Paint()
+      ..color = ivory
+      ..strokeWidth = 1
+      ..strokeCap = StrokeCap.round;
+    for (final c in held) {
+      canvas.drawCircle(c, 5, halo);
+      canvas.drawCircle(c, 4.2, ring);
+      // small clock hands mean "waiting"
+      canvas.drawLine(c, c + const Offset(0, -2.4), hand);
+      canvas.drawLine(c, c + const Offset(1.8, 0), hand);
     }
   }
 

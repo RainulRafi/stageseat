@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../domain/seat.dart';
 import '../../domain/selection_rules.dart';
 import '../../state/booking_controller.dart';
 import '../../state/venue_controller.dart';
+import 'held_seat_card.dart';
 import 'seat_painter.dart';
 import 'spatial_index.dart';
 
@@ -66,13 +69,18 @@ class _SeatMapViewState extends ConsumerState<SeatMapView>
 
     final id = (_index ??= SpatialIndex(venue.seats.values)).nearest(p);
     if (id == null) return;
+    HapticFeedback.selectionClick();
+
+    if (venue.seats[id]!.status == SeatStatus.held) {
+      showHeldSeatCard(context, id);
+      return;
+    }
+
     final result = ref.read(bookingProvider.notifier).toggle(id);
     final message = switch (result) {
       SelectionResult.limitReached =>
         'You can pick up to ${venue.maxSeats} seats',
       SelectionResult.unavailable => 'That seat is not available',
-      SelectionResult.queued => 'On hold by someone else. You are next in line',
-      SelectionResult.left => 'You left the line',
       _ => null,
     };
     if (message != null) {
