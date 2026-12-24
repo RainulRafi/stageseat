@@ -1,17 +1,26 @@
-# stageseat
+# \# StageSeat
 
-A new Flutter project.
+# 
 
-## Getting Started
+# Concert seat booking app built with Flutter and Riverpod.
 
-This project is a starting point for a Flutter application.
+# See \[NOTES.md](NOTES.md) for the design decisions.
 
-A few resources to get you started if this is your first Flutter project:
+# 
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+# \## Run
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+# &#x20;   flutter pub get
+
+# &#x20;   flutter run
+
+# 
+
+# \## Tablet layout
+
+# Captured on a phone with lowered screen density to imitate a tablet.
+
+# 
+
+# !\[Tablet layout](screenshots/tablet.jpeg)
+
