@@ -45,7 +45,7 @@ class BookingController extends Notifier<Booking> {
 
   void _update(Booking next) {
     state = next;
-    ref.read(venueProvider.notifier).protected = next.selected;
+    ref.read(venueProvider.notifier).syncQueue(next.waiting);
   }
 
   SelectionResult toggle(String id) {

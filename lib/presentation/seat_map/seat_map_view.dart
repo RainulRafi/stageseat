@@ -108,14 +108,16 @@ class _SeatMapViewState extends ConsumerState<SeatMapView>
     return LayoutBuilder(
       builder: (context, constraints) {
         final view = constraints.biggest;
-        final fit = view.width / _canvas.width;
+        final byWidth = view.width / _canvas.width;
+        final byHeight = view.height / _canvas.height;
+        final fit = byWidth < byHeight ? byWidth : byHeight;
         if (view != _viewport) {
           _viewport = view;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) {
               _transform.value = _matrix(
                 fit,
-                0,
+                (view.width - _canvas.width * fit) / 2,
                 (view.height - _canvas.height * fit) / 2,
               );
             }

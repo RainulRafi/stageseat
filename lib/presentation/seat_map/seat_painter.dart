@@ -2,9 +2,13 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import '../../domain/demo_seats.dart';
 import '../../domain/seat.dart';
 import '../../domain/venue.dart';
 import '../theme.dart';
+
+const _wonColor = Color(0xFF8FBF7F);
+const _lostColor = Color(0xFFD9645A);
 
 class SeatPainter extends CustomPainter {
   SeatPainter(this.venue);
@@ -36,7 +40,7 @@ class SeatPainter extends CustomPainter {
       }
       final color = switch (s.status) {
         SeatStatus.available => tierColors[s.tier]!,
-        SeatStatus.sold => soldColor,
+        SeatStatus.sold => s.id == demoBoughtSeat ? _lostColor : soldColor,
         _ => surface,
       };
       groups.putIfAbsent(color, () => []).add(point);
@@ -86,7 +90,8 @@ class SelectionPainter extends CustomPainter {
     for (final s in seats) {
       final r = s.id == newest ? 5 * pop : 5.0;
       final c = Offset(s.x, s.y);
-      canvas.drawCircle(c, r, Paint()..color = ivory);
+      final fill = s.id == demoReleasedSeat ? _wonColor : ivory;
+      canvas.drawCircle(c, r, Paint()..color = fill);
       canvas.drawCircle(c, r * .4, Paint()..color = bg);
     }
   }

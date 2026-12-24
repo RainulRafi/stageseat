@@ -10,6 +10,7 @@ import 'order_summary.dart';
 Future<void> showConflictSheet(BuildContext context, String lostId) =>
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       builder: (_) => ConflictSheet(lostId: lostId),
     );
 
@@ -33,25 +34,36 @@ class ConflictSheet extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              '${seatLabel(lost)} was just sold',
+              'Sold to someone else',
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 8),
             Text(
-              next == null
-                  ? 'No other seat is free right now.'
-                  : 'Closest free seat: ${seatLabel(next)}, ${taka(venue.prices[next.tier]!)}',
+              '${seatLabel(lost)} is no longer available.',
               style: const TextStyle(color: muted),
             ),
-            const SizedBox(height: 16),
-            if (next != null)
+            const SizedBox(height: 20),
+            if (next == null)
+              const Text('No other seat is free right now.')
+            else ...[
+              const Text('Closest free seat instead'),
+              const SizedBox(height: 4),
+              Text(
+                '${seatLabel(next)}, ${taka(venue.prices[next.tier]!)}',
+                style: const TextStyle(
+                  color: amber,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 16),
               FilledButton(
                 onPressed: () {
                   ref.read(bookingProvider.notifier).toggle(next.id);
                   Navigator.pop(context);
                 },
-                child: const Text('Take this seat'),
+                child: Text('Take seat ${next.number}, row ${next.row}'),
               ),
+            ],
             TextButton(
               onPressed: () => Navigator.pop(context),
               child: const Text('Choose myself'),

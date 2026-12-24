@@ -27,17 +27,8 @@ class HeldSeatCard extends ConsumerStatefulWidget {
 }
 
 class _HeldSeatCardState extends ConsumerState<HeldSeatCard> {
-  late final Duration _left;
   bool _closing = false;
   bool _full = false;
-
-  @override
-  void initState() {
-    super.initState();
-    final end = ref.read(venueProvider.notifier).holdEnds[widget.seatId];
-    final left = end?.difference(DateTime.now()) ?? Duration.zero;
-    _left = left.isNegative ? Duration.zero : left;
-  }
 
   /// Closes only this card, even if another sheet is on top of it.
   void _close() {
@@ -61,6 +52,9 @@ class _HeldSeatCardState extends ConsumerState<HeldSeatCard> {
 
     final text = Theme.of(context).textTheme;
     final total = VenueController.holdDuration.inMilliseconds;
+    final end = ref.read(venueProvider.notifier).holdEnds[widget.seatId];
+    final left = end?.difference(DateTime.now()) ?? Duration.zero;
+    final safeLeft = left.isNegative ? Duration.zero : left;
 
     return SafeArea(
       child: SingleChildScrollView(
@@ -73,8 +67,12 @@ class _HeldSeatCardState extends ConsumerState<HeldSeatCard> {
                 SizedBox.square(
                   dimension: 72,
                   child: TweenAnimationBuilder<double>(
-                    tween: Tween(begin: _left.inMilliseconds / total, end: 0),
-                    duration: _left,
+                    key: ValueKey(end),
+                    tween: Tween(
+                      begin: end == null ? 1 : safeLeft.inMilliseconds / total,
+                      end: end == null ? 1 : 0,
+                    ),
+                    duration: safeLeft,
                     builder: (_, value, _) => Stack(
                       fit: StackFit.expand,
                       children: [
@@ -87,7 +85,9 @@ class _HeldSeatCardState extends ConsumerState<HeldSeatCard> {
                         ),
                         Center(
                           child: Text(
-                            '${(value * total / 1000).ceil()}s',
+                            end == null
+                                ? 'Held'
+                                : '${(value * total / 1000).ceil()}s',
                             style: text.titleMedium,
                           ),
                         ),
@@ -149,10 +149,6 @@ class _HeldSeatCardState extends ConsumerState<HeldSeatCard> {
               ),
             FilledButton(
               onPressed: () {
-                if (waiting) {
-                  ref.read(bookingProvider.notifier).toggle(widget.seatId);
-                  return;
-                }
                 final result = ref
                     .read(bookingProvider.notifier)
                     .toggle(widget.seatId);

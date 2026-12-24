@@ -20,6 +20,7 @@ String taka(int value) =>
     '৳${value.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ',')}';
 
 final appTheme = ThemeData(
+  fontFamily: 'Figtree',
   brightness: Brightness.dark,
   scaffoldBackgroundColor: bg,
   colorScheme: const ColorScheme.dark(

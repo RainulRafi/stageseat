@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/venue_loader.dart';
+import '../domain/demo_seats.dart';
 import '../domain/seat.dart';
 import '../domain/venue.dart';
 
@@ -12,23 +13,19 @@ final venueProvider = AsyncNotifierProvider<VenueController, Venue>(
 );
 
 class VenueController extends AsyncNotifier<Venue> {
-  static const holdDuration = Duration(seconds: 15);
+  static const holdDuration = Duration(seconds: 10);
+  static const _demoSeats = [demoReleasedSeat, demoBoughtSeat];
 
   final _random = Random();
   final _available = <String>[];
   final _holds = <String, Timer>{};
   final holdEnds = <String, DateTime>{};
   Timer? _saleTimer;
-  Timer? _holdTimer;
-
-  /// Seats the user has selected; other buyers cannot hold these.
-  Set<String> protected = {};
 
   @override
   Future<Venue> build() async {
     ref.onDispose(() {
       _saleTimer?.cancel();
-      _holdTimer?.cancel();
       for (final t in _holds.values) {
         t.cancel();
       }
@@ -38,12 +35,23 @@ class VenueController extends AsyncNotifier<Venue> {
       ..clear()
       ..addAll(
         venue.seats.values
-            .where((s) => s.status == SeatStatus.available)
+            .where(
+              (s) =>
+                  s.status == SeatStatus.available &&
+                  !_demoSeats.contains(s.id),
+            )
             .map((s) => s.id),
       );
     _scheduleSale();
-    _holdTimer = Timer.periodic(const Duration(seconds: 3), (_) => _hold());
-    return venue;
+    return Venue(
+      seats: {
+        ...venue.seats,
+        for (final id in _demoSeats)
+          id: venue.seats[id]!.copyWith(status: SeatStatus.held),
+      },
+      prices: venue.prices,
+      maxSeats: venue.maxSeats,
+    );
   }
 
   void _scheduleSale() {
@@ -63,22 +71,26 @@ class VenueController extends AsyncNotifier<Venue> {
     _setStatus(id, SeatStatus.sold);
   }
 
-  void _hold() {
-    if (state.value == null || _holds.length >= 6 || _available.isEmpty) return;
-    final id = _available[_random.nextInt(_available.length)];
-    if (protected.contains(id)) return;
-    _available.remove(id);
-    holdEnds[id] = DateTime.now().add(holdDuration);
-    _holds[id] = Timer(holdDuration, () => _endHold(id));
-    _setStatus(id, SeatStatus.held);
+  /// A demo hold counts down only while the user is waiting for that seat.
+  void syncQueue(Set<String> waiting) {
+    for (final id in _demoSeats) {
+      final held = state.value?.seats[id]?.status == SeatStatus.held;
+      if (waiting.contains(id) && held && !_holds.containsKey(id)) {
+        holdEnds[id] = DateTime.now().add(holdDuration);
+        _holds[id] = Timer(holdDuration, () => _endHold(id));
+      } else if (!waiting.contains(id)) {
+        _holds.remove(id)?.cancel();
+        holdEnds.remove(id);
+      }
+    }
   }
 
   void _endHold(String id) {
     _holds.remove(id);
     holdEnds.remove(id);
-    final bought = _random.nextBool();
-    if (!bought) _available.add(id);
-    _setStatus(id, bought ? SeatStatus.sold : SeatStatus.available);
+    final released = id == demoReleasedSeat;
+    if (released) _available.add(id);
+    _setStatus(id, released ? SeatStatus.available : SeatStatus.sold);
   }
 
   void _setStatus(String id, SeatStatus status) {
