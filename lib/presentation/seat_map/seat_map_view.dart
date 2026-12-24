@@ -15,13 +15,17 @@ class SeatMapView extends ConsumerStatefulWidget {
 }
 
 class _SeatMapViewState extends ConsumerState<SeatMapView>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   static const _canvas = Size(1200, 760);
 
   final _transform = TransformationController();
   late final _zoom = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 350),
+  );
+  late final _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 1),
   );
   Animation<Matrix4>? _animation;
   SpatialIndex? _index;
@@ -36,6 +40,7 @@ class _SeatMapViewState extends ConsumerState<SeatMapView>
   @override
   void dispose() {
     _zoom.dispose();
+    _pulse.dispose();
     _transform.dispose();
     super.dispose();
   }
@@ -66,6 +71,8 @@ class _SeatMapViewState extends ConsumerState<SeatMapView>
       SelectionResult.limitReached =>
         'You can pick up to ${venue.maxSeats} seats',
       SelectionResult.unavailable => 'That seat is not available',
+      SelectionResult.queued => 'On hold by someone else. You are next in line',
+      SelectionResult.left => 'You left the line',
       _ => null,
     };
     if (message != null) {
@@ -79,8 +86,16 @@ class _SeatMapViewState extends ConsumerState<SeatMapView>
   Widget build(BuildContext context) {
     final venue = ref.watch(venueProvider).value;
     final selected = ref.watch(bookingProvider.select((b) => b.selected));
+    final waiting = ref.watch(bookingProvider.select((b) => b.waiting));
     final seats = [for (final id in selected) venue!.seats[id]!];
+    final queued = [for (final id in waiting) venue!.seats[id]!];
     final newest = selected.isEmpty ? null : selected.last;
+
+    if (queued.isEmpty) {
+      _pulse.stop();
+    } else if (!_pulse.isAnimating) {
+      _pulse.repeat();
+    }
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -122,14 +137,17 @@ class _SeatMapViewState extends ConsumerState<SeatMapView>
                       tween: Tween(begin: .4, end: 1),
                       duration: const Duration(milliseconds: 250),
                       curve: Curves.easeOutBack,
-                      // ignore: unnecessary_underscores
-                      builder: (_, pop, __) {
-                        return CustomPaint(
+                      builder: (_, pop, _) => CustomPaint(
                         painter: SelectionPainter(seats, newest, pop),
-                      );
-                      },
+                      ),
                     ),
                   ),
+                  if (queued.isNotEmpty)
+                    RepaintBoundary(
+                      child: CustomPaint(
+                        painter: WaitingPainter(queued, _pulse),
+                      ),
+                    ),
                 ],
               ),
             ),

@@ -1,4 +1,4 @@
-enum SeatStatus { available, sold, blocked }
+enum SeatStatus { available, held, sold, blocked }
 
 enum PriceTier { platinum, gold, silver, bronze }
 

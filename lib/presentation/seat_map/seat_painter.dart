@@ -32,6 +32,7 @@ class SeatPainter extends CustomPainter {
         SeatStatus.available => tierColors[s.tier]!,
         SeatStatus.sold => soldColor,
         SeatStatus.blocked => surface,
+        SeatStatus.held => surface,
       };
       groups.putIfAbsent(color, () => []).add(Offset(s.x, s.y));
     }
@@ -44,6 +45,15 @@ class SeatPainter extends CustomPainter {
           ..strokeWidth = 8
           ..strokeCap = StrokeCap.round,
       );
+    }
+    final ring = Paint()
+      ..color = amber
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    for (final s in venue?.seats.values ?? const <Seat>[]) {
+      if (s.status == SeatStatus.held) {
+        canvas.drawCircle(Offset(s.x, s.y), 4, ring);
+      }
     }
   }
 
@@ -70,4 +80,25 @@ class SelectionPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(SelectionPainter old) => true;
+}
+
+class WaitingPainter extends CustomPainter {
+  WaitingPainter(this.seats, this.pulse) : super(repaint: pulse);
+
+  final List<Seat> seats;
+  final Animation<double> pulse;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = ivory.withValues(alpha: 1 - pulse.value)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    for (final s in seats) {
+      canvas.drawCircle(Offset(s.x, s.y), 5 + 5 * pulse.value, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(WaitingPainter old) => true;
 }

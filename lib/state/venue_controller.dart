@@ -14,11 +14,22 @@ final venueProvider = AsyncNotifierProvider<VenueController, Venue>(
 class VenueController extends AsyncNotifier<Venue> {
   final _random = Random();
   final _available = <String>[];
-  Timer? _timer;
+  final _holds = <String, Timer>{};
+  Timer? _saleTimer;
+  Timer? _holdTimer;
+
+  /// Seats the user has selected; other buyers cannot hold these.
+  Set<String> protected = {};
 
   @override
   Future<Venue> build() async {
-    ref.onDispose(() => _timer?.cancel());
+    ref.onDispose(() {
+      _saleTimer?.cancel();
+      _holdTimer?.cancel();
+      for (final t in _holds.values) {
+        t.cancel();
+      }
+    });
     final venue = await loadVenue();
     _available
       ..clear()
@@ -27,37 +38,51 @@ class VenueController extends AsyncNotifier<Venue> {
             .where((s) => s.status == SeatStatus.available)
             .map((s) => s.id),
       );
-    _schedule();
+    _scheduleSale();
+    _holdTimer = Timer.periodic(const Duration(seconds: 3), (_) => _hold());
     return venue;
   }
 
-  void _schedule() {
-    _timer?.cancel();
-    _timer = Timer(Duration(milliseconds: 2000 + _random.nextInt(2001)), () {
-      _sellRandom();
-      _schedule();
-    });
-  }
-
-  void _sellRandom() {
-    if (_available.isEmpty) return;
-    sell(_available[_random.nextInt(_available.length)]);
+  void _scheduleSale() {
+    _saleTimer = Timer(
+      Duration(milliseconds: 2000 + _random.nextInt(2001)),
+      () {
+        if (_available.isNotEmpty) {
+          sell(_available[_random.nextInt(_available.length)]);
+        }
+        _scheduleSale();
+      },
+    );
   }
 
   void sell(String id) {
-    final venue = state.value;
-    final index = _available.indexOf(id);
-    if (venue == null || index < 0) return;
+    if (!_available.remove(id)) return;
+    _setStatus(id, SeatStatus.sold);
+  }
 
-    // swap-remove
-    _available[index] = _available.last;
-    _available.removeLast();
+  void _hold() {
+    if (state.value == null || _holds.length >= 6 || _available.isEmpty) return;
+    final id = _available[_random.nextInt(_available.length)];
+    if (protected.contains(id)) return;
+    _available.remove(id);
+    _holds[id] = Timer(const Duration(seconds: 12), () => _endHold(id));
+    _setStatus(id, SeatStatus.held);
+  }
 
+  void _endHold(String id) {
+    _holds.remove(id);
+    final bought = _random.nextBool();
+    if (!bought) _available.add(id);
+    _setStatus(id, bought ? SeatStatus.sold : SeatStatus.available);
+  }
+
+  void _setStatus(String id, SeatStatus status) {
+    final venue = state.value!;
     state = AsyncData(
       Venue(
         seats: {
           ...venue.seats,
-          id: venue.seats[id]!.copyWith(status: SeatStatus.sold),
+          id: venue.seats[id]!.copyWith(status: status),
         },
         prices: venue.prices,
         maxSeats: venue.maxSeats,

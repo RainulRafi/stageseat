@@ -1,6 +1,6 @@
 import 'seat.dart';
 
-enum SelectionResult { added, removed, limitReached, unavailable }
+enum SelectionResult { added, removed, limitReached, unavailable, queued, left }
 
 ({Set<String> selected, SelectionResult result}) toggleSeat(
   Set<String> selected,
